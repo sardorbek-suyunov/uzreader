@@ -1,0 +1,16 @@
+# Python / environment
+.venv/
+__pycache__/
+*.egg-info/
+
+# Regenerable data (scripts/fetch_corpus.py, scripts/fetch_fonts.py, python -m uzreader.synth)
+data/corpus/
+data/synth/
+fonts/
+
+# Checkpoints and raw training output (keep config.json and log.csv as experiment evidence)
+runs/**/*.pt
+*.log
+
+# Local Claude Code settings
+.claude/settings.local.json
