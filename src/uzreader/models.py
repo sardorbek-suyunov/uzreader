@@ -133,3 +133,16 @@ class CTCCodec:
                 prev = k
             out.append("".join(chars))
         return out
+
+    def decode_beam(self, logits: torch.Tensor, lengths: torch.Tensor | None = None,
+                    beam: int = 10, lm=None, alpha: float = 0.5, beta: float = 0.0) -> list[str]:
+        """Prefix beam search (optionally with a character LM), see decode.py."""
+        from .decode import beam_search
+
+        logp = torch.log_softmax(logits.float(), -1).cpu().numpy()
+        out = []
+        for b, seq in enumerate(logp):
+            if lengths is not None:
+                seq = seq[: int(lengths[b])]
+            out.append(beam_search(seq, self.charset, beam, lm, alpha, beta))
+        return out
