@@ -40,7 +40,18 @@ python -m uzreader.train --name crnn_mix --model crnn --train data/synth/train/l
 ```
 `--model` is `crnn` or `ctr` (CNN+Transformer). `--preproc` is `none|norm|binary`. `--hidden` and `--layers` are reused for the transformer's `d_model` and its encoder depth.
 
-There are no tests or linter config yet. `tests/`, `app/`, `tools/`, `data/real/` and `data/raw/` are empty placeholders. pytest is installed, so `pytest tests/path::test_name` runs a single test once tests exist. The web app is planned to use FastAPI and uvicorn (both already in the dependencies).
+Inference and decoding (no training):
+```
+python -m uzreader.recognize --ckpt runs/<name>/best.pt line1.png line2.png
+python -m uzreader.recognize --ckpt runs/<name>/best.pt --tsv data/real/val.tsv --decode beam --lm runs/lm/char5.pkl.gz
+python -m uzreader.lm --order 5 --out runs/lm/char5.pkl.gz data/corpus/sentences_latin.txt data/corpus/sentences_cyrillic.txt
+```
+
+Tests (`pythonpath = src` is set in `pyproject.toml`): `pytest` runs all of them, and `pytest tests/test_decode_lm.py::test_beam_beats_greedy_by_summing_paths` runs one. Without a project environment on this Windows machine, run them through uv: `uv run --no-project --python 3.12 --with pytest --with numpy pytest`. Add `--with torch --with opencv-python-headless` to include `tests/test_recognize.py`, which is skipped without torch. There is no linter config.
+
+`experiments/PLAN.md` lists the planned training and decoding runs with their commands and cost estimates. `docs/TEAM_TASKS.md` lists each member's part and the shared interfaces. `app/`, `tools/`, `data/real/` and `data/raw/` are still empty.
+
+**Never start a training run (`uzreader.train`) or another long compute job (large `uzreader.synth` generation, building the LM on the full corpus) without the user's explicit OK.** Big runs may go to a lab machine. Prepare the command and estimate the cost instead.
 
 ## Architecture
 
@@ -59,7 +70,19 @@ There are no tests or linter config yet. `tests/`, `app/`, `tools/`, `data/real/
 
 **Training outputs.** Each run writes `runs/<name>/{best.pt,last.pt,log.csv,config.json}`. A checkpoint is `{"model", "config", "step", "val"}`, where `config` holds `model`, `model_kwargs`, `charset`, `height` and `preproc`, which is everything needed to rebuild the model for inference. Inference must apply the same `preproc` mode the model was trained with. When a run finishes, it appends one row to `experiments/results.csv`, which is the experiment comparison table for the report.
 
+**Inference (`recognize.py`).** `Recognizer(checkpoint)` is the only supported way to run a trained model; the eval script and the web app call it. It rebuilds the model from the checkpoint's `config`, applies the training `preproc` and `height`, batches lines by a pixel budget, and returns one string per image in input order. Decoding is `greedy` (`CTCCodec.decode_greedy`) or `beam` (`decode.beam_search`, NumPy prefix beam search). Beam search can fuse a character LM (`lm.CharNgramLM`, Witten-Bell n-gram, pickled as `.pkl.gz`) with weights `alpha` (LM) and `beta` (per-character bonus). The LM is trained on the same corpus as the synthetic lines, so LM gains only count on real data.
+
 **Preprocessing (`preprocess.py`).** `preprocess_page` returns every intermediate image (`gray`, `flat`, `binary`, `angle`) so the app can show before/after views. `line_preproc(mode)` is the per-line step used in both training and inference.
+
+## Team ownership
+
+Each member builds and commits their own part, each with their own Claude agent (details in `docs/TEAM_TASKS.md`):
+- Sardorbek Suyunov (leader): recognition models, training, decoding, `recognize.py`
+- Shohrux Shamuratov: Cyrillic data, preprocessing, line segmentation, labeling tool
+- Kamoliddin Sharopov: Latin data, synthetic generator, real-data split
+- Javohir Jo'rayev: evaluation, Tesseract baseline, web app
+
+Stay inside the current user's part unless asked. Never write one member's code for another member to commit as their own.
 
 ## Commit conventions
 
