@@ -11,7 +11,7 @@ Pipeline: photo → shadow removal, deskew, binarization → line segmentation �
 |---|---|---|
 | Recognition models, training, decoding, inference API | Sardorbek Suyunov | code done; training runs pending (`experiments/PLAN.md`) |
 | Cyrillic data, preprocessing, line segmentation | Shohrux Shamuratov | preprocessing done; segmentation, labeling tool, real data to do |
-| Latin data, synthetic data generator | Kamoliddin Sharopov | generator done (300k lines); real Latin data to do |
+| Latin data, synthetic data generator | Kamoliddin Sharopov | generator done (300k lines); by-page split and synthetic-vs-real comparison done; real Latin data to do (`docs/LATIN_DATA.md`) |
 | Evaluation, Tesseract baseline, web app | Javohir Jo'rayev | to do |
 
 ## Install
@@ -31,6 +31,8 @@ python scripts/fetch_corpus.py                                    # text corpus 
 python scripts/fetch_fonts.py                                     # fonts for synthetic lines
 python -m uzreader.synth --n 300000 --out data/synth/train
 python -m uzreader.synth --n 6000 --out data/synth/val --seed 1
+python -m uzreader.split                                          # labelled pages -> data/real/{train,val,test}.tsv, by page
+python scripts/synth_vs_real.py --script latin                    # where synthetic lines differ from real train lines
 python -m uzreader.train --name E1_crnn_synth --model crnn --train data/synth/train/labels.tsv --val data/synth/val/labels.tsv
 python -m uzreader.recognize --ckpt runs/E1_crnn_synth/best.pt line.png
 pytest
