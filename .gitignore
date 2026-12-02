@@ -11,6 +11,7 @@ fonts/
 # Full page photos and local labeling sessions
 data/raw/*/pages/
 data/raw/*/.labeling/
+experiments/preprocessing/output/
 
 # Checkpoints and raw training output (keep config.json and log.csv as experiment evidence)
 runs/**/*.pt

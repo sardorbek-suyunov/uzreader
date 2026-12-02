@@ -34,3 +34,11 @@ Commit the labeled PNGs in `data/raw/<script>/img/` and the corresponding
 `labels.tsv`. Keep source photos under the ignored `pages/` folder or
 outside the repository. Each UTF-8 TSV row has relative image path,
 transcription, page ID, script, and labeler, in that order.
+
+## Export report images
+
+From the repository root, with the same environment as the labeler, run
+`python -m experiments.preprocessing.preview "path/to/page.jpg"`.
+The four images are written to `experiments/preprocessing/output/<photo-stem>/`.
+The boxes are drawn on the deskewed grayscale page so the coordinates
+align with the flattened and binary stages. The output directory is ignored.
