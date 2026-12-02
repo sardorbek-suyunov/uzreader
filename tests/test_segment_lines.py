@@ -27,3 +27,28 @@ def test_segments_printed_lines(scale):
 def test_blank_page():
     flat = np.full((100, 100), 255, dtype=np.uint8)
     assert preprocess.segment_lines({'binary': flat, 'flat': flat}) == []
+
+
+def test_splits_touching_lines_at_low_ink_valley():
+    page = Image.new('L', (440, 245), 255)
+    draw = ImageDraw.Draw(page)
+    for y in (23, 81, 111, 180):
+        draw.text((35, y), 'A printed Uzbek line', fill=0, font=ImageFont.load_default(size=30))
+    draw.rectangle((65, 103, 68, 119), fill=0)
+    flat = np.asarray(page)
+    lines = preprocess.segment_lines({'binary': flat, 'flat': flat})
+    assert len(lines) == 4
+    assert lines[1]['box'][3] <= lines[2]['box'][1]
+
+
+def test_clear_two_columns_are_read_left_first():
+    page = Image.new('L', (640, 245), 255)
+    draw = ImageDraw.Draw(page)
+    for x in (27, 358):
+        for y in (22, 85, 149):
+            draw.text((x, y), 'Printed Uzbek text', fill=0, font=ImageFont.load_default(size=24))
+    flat = np.asarray(page)
+    lines = preprocess.segment_lines({'binary': flat, 'flat': flat})
+    assert len(lines) == 6
+    assert all(line['box'][2] < 320 for line in lines[:3])
+    assert all(line['box'][0] > 320 for line in lines[3:])

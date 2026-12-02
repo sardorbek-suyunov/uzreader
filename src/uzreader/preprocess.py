@@ -148,28 +148,80 @@ def _runs(active: np.ndarray) -> list[tuple[int, int]]:
 
 
 def segment_lines(page: dict) -> list[dict]:
-    """Return grayscale crops and half-open boxes on the deskewed page."""
+    """Return {'crop', 'box'} records in reading order.
+
+    Boxes are half-open (x0, y0, x1, y1) in deskewed page coordinates.
+    Read top to bottom per column, left column first on a clear two-column page.
+    """
     flat = page["flat"]
     ink = page["binary"] < 128
+    width = ink.shape[1]
+    columns = [(0, width)]
+    # A clear gutter is wide, nearly central, and empty for the full page.
+    for left, right in sorted(_runs(~ink.any(axis=0)), key=lambda gap: gap[0] - gap[1]):
+        mid = (left + right) // 2
+        if right - left < width * 0.05 or not 0.33 * width < mid < 0.67 * width:
+            continue
+        lhs, rhs = _line_boxes(ink[:, :mid]), _line_boxes(ink[:, mid:])
+        if (len(lhs) >= 3 and len(rhs) >= 3
+                and min(lhs[-1][3], rhs[-1][3]) > max(lhs[0][1], rhs[0][1])):
+            columns = [(0, mid), (mid, width)]
+            break
+
+    result = []
+    for offset, right in columns:
+        for x0, y0, x1, y1 in _line_boxes(ink[:, offset:right]):
+            x0, x1 = x0 + offset, x1 + offset
+            result.append({"crop": flat[y0:y1, x0:x1].copy(), "box": (x0, y0, x1, y1)})
+    return result
+
+
+def _line_boxes(ink: np.ndarray) -> list[tuple[int, int, int, int]]:
     height, width = ink.shape
     profile = ink.sum(axis=1)
     radius = height // 300
     window = 2 * radius + 1
     smooth = np.convolve(profile, np.ones(window) / window, mode="same")
-    bands = _runs(smooth >= max(2, width * 0.002))
+    bands = [(top, bottom) for top, bottom in _runs(smooth >= max(2, width * 0.002))
+             if bottom - top >= max(2, height * 0.004)]
+    if not bands:
+        return []
+
+    typical_height = float(np.median([bottom - top for top, bottom in bands]))
+    bands = [part for top, bottom in bands
+             for part in _split_tall_band(smooth, top, bottom, typical_height)]
 
     result = []
-    for top, bottom in bands:
-        if bottom - top < max(2, height * 0.004):
-            continue
+    for index, (top, bottom) in enumerate(bands):
         rows, columns = np.nonzero(ink[top:bottom])
         if not len(rows):
             continue
         margin = max(1, round((bottom - top) * 0.12))
         x0, x1 = max(0, int(columns.min()) - margin), min(width, int(columns.max()) + 1 + margin)
         y0, y1 = max(0, top - margin), min(height, bottom + margin)
-        result.append({"crop": flat[y0:y1, x0:x1].copy(), "box": (x0, y0, x1, y1)})
+        if index:
+            y0 = max(y0, (bands[index - 1][1] + top) // 2)
+        if index + 1 < len(bands):
+            y1 = min(y1, (bottom + bands[index + 1][0]) // 2)
+        result.append((x0, y0, x1, y1))
     return result
+
+
+def _split_tall_band(profile: np.ndarray, top: int, bottom: int,
+                     typical_height: float) -> list[tuple[int, int]]:
+    """Split unusually tall bands only where two ink peaks flank a deep valley."""
+    if bottom - top < 1.65 * typical_height:
+        return [(top, bottom)]
+    minimum_part = max(2, round(0.55 * typical_height))
+    start, stop = top + minimum_part, bottom - minimum_part
+    if start > stop:
+        return [(top, bottom)]
+    cut = start + int(np.argmin(profile[start:stop + 1]))
+    shoulder = min(profile[top:cut].max(), profile[cut:bottom].max())
+    if profile[cut] >= 0.45 * shoulder:
+        return [(top, bottom)]
+    return (_split_tall_band(profile, top, cut, typical_height)
+            + _split_tall_band(profile, cut, bottom, typical_height))
 
 
 # ---------------------------------------------------------------------------
