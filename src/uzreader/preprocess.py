@@ -141,6 +141,37 @@ def preprocess_page(img: np.ndarray, deskew: bool = True) -> dict:
     return {"gray": gray, "flat": flat, "binary": binary, "angle": angle}
 
 
+def _runs(active: np.ndarray) -> list[tuple[int, int]]:
+    """Return half-open intervals of consecutive true values."""
+    edges = np.flatnonzero(np.diff(np.r_[False, active, False]))
+    return [(int(start), int(stop)) for start, stop in zip(edges[::2], edges[1::2])]
+
+
+def segment_lines(page: dict) -> list[dict]:
+    """Return grayscale crops and half-open boxes on the deskewed page."""
+    flat = page["flat"]
+    ink = page["binary"] < 128
+    height, width = ink.shape
+    profile = ink.sum(axis=1)
+    radius = height // 300
+    window = 2 * radius + 1
+    smooth = np.convolve(profile, np.ones(window) / window, mode="same")
+    bands = _runs(smooth >= max(2, width * 0.002))
+
+    result = []
+    for top, bottom in bands:
+        if bottom - top < max(2, height * 0.004):
+            continue
+        rows, columns = np.nonzero(ink[top:bottom])
+        if not len(rows):
+            continue
+        margin = max(1, round((bottom - top) * 0.12))
+        x0, x1 = max(0, int(columns.min()) - margin), min(width, int(columns.max()) + 1 + margin)
+        y0, y1 = max(0, top - margin), min(height, bottom + margin)
+        result.append({"crop": flat[y0:y1, x0:x1].copy(), "box": (x0, y0, x1, y1)})
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Line-level preprocessing (applied to every crop before recognition)
 # ---------------------------------------------------------------------------
