@@ -8,6 +8,10 @@ data/corpus/
 data/synth/
 fonts/
 
+# Full page photos and local labeling sessions
+data/raw/*/pages/
+data/raw/*/.labeling/
+
 # Checkpoints and raw training output (keep config.json and log.csv as experiment evidence)
 runs/**/*.pt
 *.log
