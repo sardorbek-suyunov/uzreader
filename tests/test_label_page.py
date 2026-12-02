@@ -5,6 +5,7 @@ import pytest
 from PIL import Image, ImageDraw, ImageFont
 
 from tools.label_page import LabelPage
+from tools import label_page
 from uzreader.split import read_labels
 
 
@@ -58,3 +59,24 @@ def test_rejects_wrong_script_and_changed_photo(photo, tmp_path):
     photo.write_bytes(b"changed")
     with pytest.raises(ValueError, match="different photo"):
         LabelPage.open(photo, "lat_sample", "latin", "Shohrux", raw)
+
+
+@pytest.mark.parametrize("action", ["skip", "hint"])
+def test_retry_persists_action_after_failed_write(photo, tmp_path, monkeypatch, action):
+    session = LabelPage.open(photo, "lat_retry", "latin", "Shohrux", tmp_path)
+    args = (0, "split") if action == "hint" else (0,)
+
+    def cannot_write(path, payload):
+        raise OSError("locked file")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(label_page, "atomic_write", cannot_write)
+        with pytest.raises(OSError, match="locked file"):
+            getattr(session, action)(*args)
+    getattr(session, action)(*args)
+
+    reopened = LabelPage.open(photo, "lat_retry", "latin", "Shohrux", tmp_path)
+    if action == "hint":
+        assert reopened.hints == {"0": ["split"]}
+    else:
+        assert reopened.next_pending() == 1

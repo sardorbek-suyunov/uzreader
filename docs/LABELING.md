@@ -37,8 +37,13 @@ transcription, page ID, script, and labeler, in that order.
 
 ## Export report images
 
-From the repository root, with the same environment as the labeler, run
-`python -m experiments.preprocessing.preview "path/to/page.jpg"`.
+Run from the repository root.
+
+```powershell
+$env:PYTHONPATH = "src"
+uv run --no-project --python 3.12 --with numpy --with opencv-python-headless --with pillow python -m experiments.preprocessing.preview "path/to/page.jpg"
+```
+
 The four images are written to `experiments/preprocessing/output/<photo-stem>/`.
 The boxes are drawn on the deskewed grayscale page so the coordinates
 align with the flattened and binary stages. The output directory is ignored.

@@ -45,7 +45,6 @@ class LabelPage:
         self.folder, self.page_id, self.script, self.labeler = folder, page_id, script, labeler
         self.state, self.flat = state, flat
         self.boxes = state["boxes"]
-        self.hints = state["hints"]
         self.state_path = folder / ".labeling" / f"{page_id}.json"
         self.tsv = folder / "labels.tsv"
         self.labels = {}
@@ -110,6 +109,10 @@ class LabelPage:
     def read_tsv(self) -> list[str]:
         return self.tsv.read_text(encoding="utf-8").splitlines() if self.tsv.exists() else []
 
+    @property
+    def hints(self) -> dict:
+        return self.state["hints"]
+
     def update_tsv(self, index: int, text: str | None) -> None:
         filename = self.filename(index)
         rows = self.read_tsv()
@@ -122,8 +125,10 @@ class LabelPage:
             del rows[position]
         atomic_write(self.tsv, "".join(row + "\n" for row in rows).encode("utf-8"))
 
-    def write_state(self) -> None:
-        atomic_write(self.state_path, json.dumps(self.state).encode("utf-8"))
+    def write_state(self, **changes) -> None:
+        state = {**self.state, **changes}
+        atomic_write(self.state_path, json.dumps(state).encode("utf-8"))
+        self.state = state
 
     def save(self, index: int, text: str) -> None:
         single_field(text, "Label")
@@ -133,8 +138,7 @@ class LabelPage:
 
     def skip(self, index: int) -> None:
         if index not in self.state["skipped"]:
-            self.state["skipped"].append(index)
-            self.write_state()
+            self.write_state(skipped=[*self.state["skipped"], index])
         if index in self.labels:
             self.update_tsv(index, None)
             del self.labels[index]
@@ -143,10 +147,10 @@ class LabelPage:
     def hint(self, index: int, kind: str) -> None:
         if kind not in ("split", "merge"):
             raise ValueError("Choose split or merge.")
-        hints = self.hints.setdefault(str(index), [])
+        key = str(index)
+        hints = self.hints.get(key, [])
         if kind not in hints:
-            hints.append(kind)
-            self.write_state()
+            self.write_state(hints={**self.hints, key: [*hints, kind]})
 
 
 def main() -> None:
