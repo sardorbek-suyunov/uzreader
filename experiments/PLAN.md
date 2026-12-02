@@ -4,7 +4,7 @@ Nothing here runs automatically. Each run is started by hand, on the lab machine
 
 ## Before running on a new machine
 
-1. `git clone` the repo, then `uv venv && uv pip install -e .` (install a CUDA build of PyTorch if the default one isn't).
+1. `git clone` the repo, then `uv venv && uv pip install -e .`. The lab PCs (Dell Alienware Aurora, 24-core CPU, 64 GB RAM, 12 GB GDDR7 GPU, which matches an RTX 5070) have a Blackwell GPU. It needs a PyTorch build for CUDA 12.8 or newer, and the default Windows wheel is CPU-only, so install it explicitly: `uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128`. Check with `python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name())"`.
 2. Synthetic data is not in git. Either copy `data/synth/` over (300k + 6k PNGs) or rebuild it:
    `python scripts/fetch_corpus.py && python scripts/fetch_fonts.py`, then
    `python -m uzreader.synth --n 300000 --out data/synth/train` and
@@ -13,7 +13,7 @@ Nothing here runs automatically. Each run is started by hand, on the lab machine
 
 ## Cost estimate
 
-The only measurement so far: E1 (CRNN, 3.84M parameters, `--batch-chars 2400`) ran at about **0.21 s/step** on the machine that started it, so 20,000 steps take **about 70 minutes**. CNN+Transformer is expected to be somewhat slower; this has not been measured. GPU memory use has not been measured either, but with batches of about 64 lines of 48 px height these models should need only a few GB.
+The only measurement so far: E1 (CRNN, 3.84M parameters, `--batch-chars 2400`, 20 workers) ran at about **0.21 s/step** in an earlier attempt on the team leader's laptop (RTX 4080 Laptop GPU, 12 GB, under Linux). That attempt was stopped at step ~100, so the figure includes warm-up. At that speed 20,000 steps take **about 70 minutes**. A desktop or server GPU in the lab should be faster; an older lab GPU may be slower. A ~300-step timing run on the lab machine gives its real speed. CNN+Transformer is expected to be somewhat slower; this has not been measured. GPU memory use has not been measured either, but with batches of about 64 lines of 48 px height these models should need only a few GB.
 
 ## Runs
 
