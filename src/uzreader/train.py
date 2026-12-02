@@ -140,14 +140,14 @@ def main() -> None:
 
     config = {"model": args.model, "model_kwargs": kw, "charset": CHARSET,
               "height": args.height, "preproc": args.preproc, "args": vars(args)}
-    (out / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2))
+    (out / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
 
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.wd)
     warm = min(1000, args.steps // 10)
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(s / args.steps, 1))))
 
-    log = open(out / "log.csv", "w", newline="")
+    log = open(out / "log.csv", "w", newline="", encoding="utf-8")
     logw = csv.writer(log)
     logw.writerow(["step", "train_loss", "val_cer", "val_wer", "lr", "elapsed_s"])
 
@@ -193,7 +193,7 @@ def main() -> None:
     res = Path("experiments/results.csv")
     res.parent.mkdir(exist_ok=True)
     new = not res.exists()
-    with open(res, "a", newline="") as f:
+    with open(res, "a", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         if new:
             w.writerow(["date", "name", "model", "params_M", "train", "val", "preproc", "steps",
