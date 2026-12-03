@@ -1,0 +1,4 @@
+date,name,model,params_M,train,val,preproc,steps,val_CER,val_WER,ms_per_line,size_MB,note
+2026-12-03 18:56,E1_crnn_synth,crnn,3.84,data/synth/train/labels.tsv,data/synth/val/labels.tsv,none,20000,0.009,0.0234,2.83,15.4,"synthetic only, no preprocessing"
+2026-12-03 19:45,E2_ctr_synth,ctr,4.39,data/synth/train/labels.tsv,data/synth/val/labels.tsv,none,20000,0.011,0.0293,2.34,17.6,"CNN+Transformer, synthetic only"
+2026-12-03 20:34,E3_crnn_norm,crnn,3.84,data/synth/train/labels.tsv,data/synth/val/labels.tsv,norm,20000,0.0092,0.0239,2.17,15.4,illumination normalization
