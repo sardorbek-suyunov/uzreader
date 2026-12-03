@@ -27,7 +27,7 @@
     "layers": 2,
     "eval_every": 2000,
     "init": null,
-    "workers": 20,
+    "workers": 6,
     "seed": 0,
     "note": "synthetic only, no preprocessing"
   }
