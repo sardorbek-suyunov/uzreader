@@ -7,7 +7,7 @@ the rows of the table differ only in the system, never in the data or the scorin
 Systems
     ours       each --ckpt through `recognize.Recognizer`: greedy, plus beam and beam+LM
                when --lm is given. beam/alpha/beta come from flags; they are chosen on
-               data/real/val.tsv by the model owner, never searched here.
+               the synthetic validation set by the model owner, never searched here.
     tesseract  uzb, uzb_cyrl and uzb+uzb_cyrl through pytesseract, one line per call
                (--psm 7 = "the image is one text line"), each crop padded with a fixed
                10 px white border because Tesseract misreads text that touches the edge.
@@ -25,8 +25,10 @@ ms/line is recognition time only: images are already in memory, and every system
 warm-up call first. Our model reads lines in batches (as in the app); pytesseract starts
 one Tesseract process per line, so its time includes that process start.
 
-data/real/test.tsv is for the final comparison only: never use its numbers to choose a
-model, a decoding setting or a Tesseract option.
+Team decision: models are trained on synthetic data only and chosen on the synthetic
+validation set (data/synth/val/labels.tsv). Real photographed lines are only the final test
+set: data/real/test.tsv is run once, when the final model is chosen. Never use its numbers
+to choose a model, a decoding setting or a Tesseract option.
 
 Usage (from the repo root):
     python -m uzreader.evaluate --ckpt runs/E1_crnn_synth/best.pt          # data/real/test.tsv
@@ -384,8 +386,8 @@ def main(argv: Sequence[str] | None = None) -> list[Path]:
     ap.add_argument("--ckpt", nargs="+", default=[], help="our checkpoints, e.g. runs/<name>/best.pt")
     ap.add_argument("--lm", help="character LM (.pkl.gz); adds beam and beam+LM rows per checkpoint")
     ap.add_argument("--beam", type=int, default=10)
-    ap.add_argument("--alpha", type=float, default=0.5, help="LM weight (chosen on val, not here)")
-    ap.add_argument("--beta", type=float, default=1.0, help="per-character bonus (chosen on val)")
+    ap.add_argument("--alpha", type=float, default=0.5, help="LM weight (chosen on synthetic val, not here)")
+    ap.add_argument("--beta", type=float, default=1.0, help="per-character bonus (chosen on synthetic val)")
     ap.add_argument("--device", default="cpu", help="cpu by default: the demo laptop and Tesseract run on CPU")
     ap.add_argument("--tesseract", nargs="+", default=list(TESS_LANGS), metavar="LANG")
     ap.add_argument("--no-tesseract", action="store_true")
