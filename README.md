@@ -50,14 +50,14 @@ uv pip install -e .
 ```
 On Windows this installs the CPU build of PyTorch, which is all the demo needs. The commands below call `.venv\Scripts\python` directly, so the venv does not have to be activated.
 
-**2. Put the weights in place.** Checkpoints are not in git. Copy the chosen run's folder from the training machine so that `runs/<name>/best.pt` exists. Use the model chosen on `data/real/val.tsv`. If the demo uses beam search with the language model, copy `runs/lm/char5.pkl.gz` too.
+**2. Put the weights in place.** Checkpoints are not in git. Copy the chosen run's folder from the training machine so that `runs/<name>/best.pt` exists. Use the model the team chose on the synthetic validation set (for example `runs/E1_crnn_synth/best.pt`). If the demo uses beam search with the language model, copy `runs/lm/char5.pkl.gz` too.
 
 **3. Start the app:**
 ```powershell
 .venv\Scripts\python -m app --ckpt runs/<name>/best.pt
 .venv\Scripts\python -m app --ckpt runs/<name>/best.pt --lm runs/lm/char5.pkl.gz --alpha 0.5 --beta 1.0   # beam search + LM
 ```
-Pass the `--alpha`/`--beta` values chosen on val. The checkpoint and LM can also come from environment variables: `$env:UZREADER_CKPT = "runs/<name>/best.pt"`, then `.venv\Scripts\python -m app` (`UZREADER_LM` for the LM). The model loads once, before the server starts. A wrong path stops the app with an error right away.
+Pass the `--alpha`/`--beta` values chosen on synthetic val. The checkpoint and LM can also come from environment variables: `$env:UZREADER_CKPT = "runs/<name>/best.pt"`, then `.venv\Scripts\python -m app` (`UZREADER_LM` for the LM). The model loads once, before the server starts. A wrong path stops the app with an error right away.
 
 **4. Open the browser** at http://127.0.0.1:8000 once the console prints `UzReader demo: open http://127.0.0.1:8000`. Add `--open` to open it automatically, or `--port 8001` if port 8000 is taken. Ctrl+C stops the server.
 
