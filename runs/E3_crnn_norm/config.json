@@ -1,0 +1,34 @@
+{
+  "model": "crnn",
+  "model_kwargs": {
+    "height": 48,
+    "cnn_width": 32,
+    "hidden": 256,
+    "layers": 2
+  },
+  "charset": "abdefghijklmnopqrstuvxyzABDEFGHIJKLMNOPQRSTUVXYZcwCWабвгдеёжзийклмнопрстуфхцчшъьэюяўқғҳщыАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЪЬЭЮЯЎҚҒҲЩЫ0123456789 .,;:!?-—()«»\"/%№+=*&§[]…ʻʼ",
+  "height": 48,
+  "preproc": "norm",
+  "args": {
+    "name": "E3_crnn_norm",
+    "model": "crnn",
+    "train": [
+      "data/synth/train/labels.tsv"
+    ],
+    "val": "data/synth/val/labels.tsv",
+    "height": 48,
+    "preproc": "norm",
+    "steps": 20000,
+    "batch_chars": 2400,
+    "lr": 0.001,
+    "wd": 0.01,
+    "cnn_width": 32,
+    "hidden": 256,
+    "layers": 2,
+    "eval_every": 2000,
+    "init": null,
+    "workers": 6,
+    "seed": 0,
+    "note": "illumination normalization"
+  }
+}
