@@ -10,7 +10,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "httpx"]   # httpx: FastAPI's TestClient (tests/test_app.py)
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
