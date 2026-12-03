@@ -12,7 +12,7 @@ Pipeline: photo → shadow removal, deskew, binarization → line segmentation �
 | Recognition models, training, decoding, inference API | Sardorbek Suyunov | code done; training runs pending (`experiments/PLAN.md`) |
 | Cyrillic data, preprocessing, line segmentation | Shohrux Shamuratov | preprocessing done; segmentation, labeling tool, real data to do |
 | Latin data, synthetic data generator | Kamoliddin Sharopov | generator done (300k lines); by-page split and synthetic-vs-real comparison done; real Latin data to do (`docs/LATIN_DATA.md`) |
-| Evaluation, Tesseract baseline, web app | Javohir Jo'rayev | evaluation script and Tesseract baseline done; web app in progress |
+| Evaluation, Tesseract baseline, web app | Javohir Jo'rayev | evaluation script, Tesseract baseline and demo app done; final numbers wait for trained weights and `data/real/test.tsv` |
 
 ## Install
 
@@ -39,7 +39,37 @@ python -m uzreader.evaluate --ckpt runs/E1_crnn_synth/best.pt          # our mod
 pytest
 ```
 
-Demo app: see `app/` (in progress).
+## Run the demo
+
+The web app (`app/`) reads a photo of a printed page and returns the text in an editable box. It shows the preprocessing steps next to the text, and it can convert Cyrillic to Latin. It runs on a laptop CPU and needs no internet. It only loads saved weights and never trains.
+
+**1. Install** (once, from the repo root, in PowerShell):
+```powershell
+uv venv
+uv pip install -e .
+```
+On Windows this installs the CPU build of PyTorch, which is all the demo needs. The commands below call `.venv\Scripts\python` directly, so the venv does not have to be activated.
+
+**2. Put the weights in place.** Checkpoints are not in git. Copy the chosen run's folder from the training machine so that `runs/<name>/best.pt` exists. Use the model chosen on `data/real/val.tsv`. If the demo uses beam search with the language model, copy `runs/lm/char5.pkl.gz` too.
+
+**3. Start the app:**
+```powershell
+.venv\Scripts\python -m app --ckpt runs/<name>/best.pt
+.venv\Scripts\python -m app --ckpt runs/<name>/best.pt --lm runs/lm/char5.pkl.gz --alpha 0.5 --beta 1.0   # beam search + LM
+```
+Pass the `--alpha`/`--beta` values chosen on val. The checkpoint and LM can also come from environment variables: `$env:UZREADER_CKPT = "runs/<name>/best.pt"`, then `.venv\Scripts\python -m app` (`UZREADER_LM` for the LM). The model loads once, before the server starts. A wrong path stops the app with an error right away.
+
+**4. Open the browser** at http://127.0.0.1:8000 once the console prints `UzReader demo: open http://127.0.0.1:8000`. Add `--open` to open it automatically, or `--port 8001` if port 8000 is taken. Ctrl+C stops the server.
+
+In the page:
+- Choose or drop a JPG/PNG photo; iPhone HEIC photos must be exported as JPG first.
+- The tabs show the deskewed photo, the shadow-removed page, the binary page and the numbered line boxes.
+- Edit the text in **Original**. **Latin** shows it converted with our `cyrillic_to_latin` and is read-only, so switching views never loses an edit.
+- **Copy** and **Download .txt** take the text that is shown.
+
+**Without trained weights** (to work on the app): `.venv\Scripts\python -m app.dev_checkpoint` writes an untrained `runs/dev_untrained/best.pt`. Start the app with it. The page shows a yellow "untrained" banner, and its text is gibberish.
+
+Before presenting, run the exact start command on the presentation laptop and keep a few sample photos on it.
 
 ## Evaluation and the Tesseract baseline
 
@@ -84,4 +114,4 @@ Reused:
 - **Text corpus:** Leipzig Corpora Collection, Uzbek Wikipedia 2021 and Uzbek news crawl 2011, 100K sentences each (CC BY). Used only as sentence sources for synthetic lines and for the character LM.
 - **Fonts:** Google Fonts (OFL/UFL), used only to render synthetic lines.
 - **Baseline:** Tesseract OCR 5 (Apache-2.0, UB Mannheim Windows build) with the `tessdata_best` `uzb` and `uzb_cyrl` models, called through pytesseract, for comparison only.
-- **Libraries:** PyTorch, NumPy, OpenCV (basic image operations only), Pillow, fontTools, FastAPI/uvicorn, pytesseract.
+- **Libraries:** PyTorch, NumPy, OpenCV (basic image operations only), Pillow, fontTools, FastAPI/uvicorn and python-multipart (demo app), pytesseract.
