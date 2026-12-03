@@ -20,5 +20,8 @@ experiments/preprocessing/output/
 runs/**/*.pt
 *.log
 
+# Tesseract models for the baseline (README "Installing Tesseract on Windows")
+tessdata/
+
 # Local Claude Code settings
 .claude/settings.local.json

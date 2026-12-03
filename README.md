@@ -12,7 +12,7 @@ Pipeline: photo → shadow removal, deskew, binarization → line segmentation �
 | Recognition models, training, decoding, inference API | Sardorbek Suyunov | code done; training runs pending (`experiments/PLAN.md`) |
 | Cyrillic data, preprocessing, line segmentation | Shohrux Shamuratov | preprocessing done; segmentation, labeling tool, real data to do |
 | Latin data, synthetic data generator | Kamoliddin Sharopov | generator done (300k lines); by-page split and synthetic-vs-real comparison done; real Latin data to do (`docs/LATIN_DATA.md`) |
-| Evaluation, Tesseract baseline, web app | Javohir Jo'rayev | to do |
+| Evaluation, Tesseract baseline, web app | Javohir Jo'rayev | evaluation script and Tesseract baseline done; web app in progress |
 
 ## Install
 
@@ -35,10 +35,46 @@ python -m uzreader.split                                          # labelled pag
 python scripts/synth_vs_real.py --script latin                    # where synthetic lines differ from real train lines
 python -m uzreader.train --name E1_crnn_synth --model crnn --train data/synth/train/labels.tsv --val data/synth/val/labels.tsv
 python -m uzreader.recognize --ckpt runs/E1_crnn_synth/best.pt line.png
+python -m uzreader.evaluate --ckpt runs/E1_crnn_synth/best.pt          # our model vs Tesseract on data/real/test.tsv
 pytest
 ```
 
 Demo app: see `app/` (in progress).
+
+## Evaluation and the Tesseract baseline
+
+`python -m uzreader.evaluate` scores our checkpoints and Tesseract on the same line images with the same metrics (`uzreader.metrics.OCRScore`, after `uzreader.text.normalize()`). It reports CER, WER and line accuracy, overall and per script, plus ms/line, size in MB and the most frequent character confusions. Results go to `experiments/eval/<name>.md` and `.csv`, with `_confusions.csv` and `_predictions.tsv` for error analysis.
+
+```
+python -m uzreader.evaluate --ckpt runs/A/best.pt runs/B/best.pt                     # data/real/test.tsv
+python -m uzreader.evaluate --ckpt runs/A/best.pt --lm runs/lm/char5.pkl.gz          # + beam and beam+LM rows
+python -m uzreader.evaluate --tsv data/synth/val/labels.tsv --limit 300 --ckpt runs/A/best.pt   # development only
+```
+
+- `data/real/test.tsv` is for the final comparison only. Choose models, decoding settings (`--alpha`, `--beta`) and anything else on `data/real/val.tsv`.
+- Any TSV outside `data/real/` is marked "Not the real result" in the report, because synthetic scores are only a development check.
+- Our models run on CPU by default (`--device`), like the demo laptop and Tesseract. ms/line is recognition time only, after one warm-up call. Tesseract runs one process per line through pytesseract, so its time includes starting that process.
+- The `tessdata_best` `uzb` and `uzb_cyrl` models each load the other by default. So the `uzb` row runs `-l uzb+~uzb_cyrl` and the `uzb_cyrl` row runs `-l uzb_cyrl+~uzb`, to measure each model on its own. The `uzb+uzb_cyrl` row loads both.
+
+### Installing Tesseract on Windows
+
+Install Tesseract 5 (the UB Mannheim build) with winget:
+```powershell
+winget install --id UB-Mannheim.TesseractOCR --exact
+```
+It goes to `C:\Program Files\Tesseract-OCR\`, which the evaluation script finds by itself. It is not added to `PATH`. A binary elsewhere can be passed with `--tesseract-cmd` or the `TESSERACT_CMD` environment variable.
+
+The installer only ships English. Download the Uzbek models from [tessdata_best](https://github.com/tesseract-ocr/tessdata_best) into a `tessdata/` folder at the repo root. This needs no admin rights, and git ignores the folder. Run from the repo root:
+```powershell
+New-Item -ItemType Directory -Force tessdata
+$ProgressPreference = "SilentlyContinue"   # makes Invoke-WebRequest much faster
+foreach ($m in "uzb", "uzb_cyrl") { Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata_best/raw/main/$m.traineddata" -OutFile "tessdata\$m.traineddata" }
+```
+Check that Tesseract sees both models (it should list `uzb` and `uzb_cyrl`):
+```powershell
+$env:TESSDATA_PREFIX = "$PWD\tessdata"; & "C:\Program Files\Tesseract-OCR\tesseract.exe" --list-langs
+```
+The evaluation script uses `./tessdata` automatically (or `--tessdata-dir`). We use `tessdata_best` because it is Tesseract's most accurate model set, which makes it the strongest baseline. The Tesseract tests in `tests/test_evaluate.py` are skipped when Tesseract or these models are missing.
 
 ## What we built and what we reused
 
@@ -47,5 +83,5 @@ Built by the team: the synthetic line generator, the preprocessing (shadow remov
 Reused:
 - **Text corpus:** Leipzig Corpora Collection, Uzbek Wikipedia 2021 and Uzbek news crawl 2011, 100K sentences each (CC BY). Used only as sentence sources for synthetic lines and for the character LM.
 - **Fonts:** Google Fonts (OFL/UFL), used only to render synthetic lines.
-- **Baseline:** Tesseract OCR (`uzb`, `uzb_cyrl`), for comparison only.
+- **Baseline:** Tesseract OCR 5 (Apache-2.0, UB Mannheim Windows build) with the `tessdata_best` `uzb` and `uzb_cyrl` models, called through pytesseract, for comparison only.
 - **Libraries:** PyTorch, NumPy, OpenCV (basic image operations only), Pillow, fontTools, FastAPI/uvicorn, pytesseract.
