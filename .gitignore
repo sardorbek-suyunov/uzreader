@@ -8,6 +8,9 @@ data/corpus/
 data/synth/
 fonts/
 
+# Archives (e.g. the zipped synthetic set shared via Google Drive)
+*.zip
+
 # Full page photos and local labeling sessions
 data/raw/*/pages/
 data/raw/*/.labeling/
