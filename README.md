@@ -78,11 +78,11 @@ Before presenting, run the exact start command on the presentation laptop and ke
 ```
 python -m uzreader.evaluate --ckpt runs/A/best.pt runs/B/best.pt                     # data/real/test.tsv
 python -m uzreader.evaluate --ckpt runs/A/best.pt --lm runs/lm/char5.pkl.gz          # + beam and beam+LM rows
-python -m uzreader.evaluate --tsv data/synth/val/labels.tsv --limit 300 --ckpt runs/A/best.pt   # development only
+python -m uzreader.evaluate --tsv data/synth/val/labels.tsv --ckpt runs/A/best.pt runs/B/best.pt   # synthetic val: choose between our models
 ```
 
-- `data/real/test.tsv` is for the final comparison only. Choose models, decoding settings (`--alpha`, `--beta`) and anything else on `data/real/val.tsv`.
-- Any TSV outside `data/real/` is marked "Not the real result" in the report, because synthetic scores are only a development check.
+- Team decision: models are trained on synthetic data only and chosen on the synthetic validation set (`data/synth/val/labels.tsv`), including decoding settings (`--alpha`, `--beta`). Real photographed lines are only the final test set: `data/real/test.tsv` is run once, when the final model is chosen, and never used to choose anything.
+- Any TSV outside `data/real/` is marked "Not the real result" in the report. Synthetic val scores pick between our models, but they don't show how well a model reads real photos.
 - Our models run on CPU by default (`--device`), like the demo laptop and Tesseract. ms/line is recognition time only, after one warm-up call. Tesseract runs one process per line through pytesseract, so its time includes starting that process.
 - The `tessdata_best` `uzb` and `uzb_cyrl` models each load the other by default. So the `uzb` row runs `-l uzb+~uzb_cyrl` and the `uzb_cyrl` row runs `-l uzb_cyrl+~uzb`, to measure each model on its own. The `uzb+uzb_cyrl` row loads both.
 
