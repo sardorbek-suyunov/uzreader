@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UzReader</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231f5fd1'/%3E%3Ctext x='8' y='12' font-size='11' font-family='Arial' text-anchor='middle' fill='white'%3EU%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>UzReader</h1>
+      <p class="sub">OCR for photos of printed Uzbek text, Latin and Cyrillic</p>
+    </div>
+    <p id="model" class="model">loading model info…</p>
+  </header>
+
+  <div id="untrained" class="banner" hidden>
+    This checkpoint is <strong>untrained</strong> (0 training steps), so the text it produces is
+    gibberish. Start the app with trained weights for real results.
+  </div>
+
+  <main>
+    <section class="panel">
+      <label id="drop" class="drop">
+        <input type="file" id="file" accept="image/*">
+        <strong>Choose a photo</strong> or drop it here
+        <span>JPG or PNG of a printed page</span>
+      </label>
+      <p id="status" class="status" role="status"></p>
+
+      <div id="views" class="tabs" role="tablist" hidden>
+        <button type="button" role="tab" data-img="gray">Photo</button>
+        <button type="button" role="tab" data-img="flat">Shadows removed</button>
+        <button type="button" role="tab" data-img="binary">Binary</button>
+        <button type="button" role="tab" data-img="lines">Lines</button>
+      </div>
+      <figure id="figure" hidden>
+        <img id="preview" alt="">
+        <figcaption id="caption"></figcaption>
+      </figure>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Show text as">
+          <button type="button" id="viewOriginal" aria-pressed="true">Original</button>
+          <button type="button" id="viewLatin" aria-pressed="false">Latin</button>
+        </div>
+        <span class="spacer"></span>
+        <button type="button" id="copy">Copy</button>
+        <button type="button" id="download">Download .txt</button>
+      </div>
+      <textarea id="text" spellcheck="false"
+                placeholder="The recognized text appears here, one line per printed line. You can edit it."></textarea>
+      <p id="hint" class="hint"></p>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

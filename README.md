@@ -12,7 +12,7 @@ Pipeline: photo → shadow removal, deskew, binarization → line segmentation �
 | Recognition models, training, decoding, inference API | Sardorbek Suyunov | code done; training runs pending (`experiments/PLAN.md`) |
 | Cyrillic data, preprocessing, line segmentation | Shohrux Shamuratov | preprocessing done; segmentation, labeling tool, real data to do |
 | Latin data, synthetic data generator | Kamoliddin Sharopov | generator done (300k lines); by-page split and synthetic-vs-real comparison done; real Latin data to do (`docs/LATIN_DATA.md`) |
-| Evaluation, Tesseract baseline, web app | Javohir Jo'rayev | to do |
+| Evaluation, Tesseract baseline, web app | Javohir Jo'rayev | evaluation script, Tesseract baseline and demo app done; final numbers wait for trained weights and `data/real/test.tsv` |
 
 ## Install
 
@@ -35,10 +35,76 @@ python -m uzreader.split                                          # labelled pag
 python scripts/synth_vs_real.py --script latin                    # where synthetic lines differ from real train lines
 python -m uzreader.train --name E1_crnn_synth --model crnn --train data/synth/train/labels.tsv --val data/synth/val/labels.tsv
 python -m uzreader.recognize --ckpt runs/E1_crnn_synth/best.pt line.png
+python -m uzreader.evaluate --ckpt runs/E1_crnn_synth/best.pt          # our model vs Tesseract on data/real/test.tsv
 pytest
 ```
 
-Demo app: see `app/` (in progress).
+## Run the demo
+
+The web app (`app/`) reads a photo of a printed page and returns the text in an editable box. It shows the preprocessing steps next to the text, and it can convert Cyrillic to Latin. It runs on a laptop CPU and needs no internet. It only loads saved weights and never trains.
+
+**1. Install** (once, from the repo root, in PowerShell):
+```powershell
+uv venv
+uv pip install -e .
+```
+On Windows this installs the CPU build of PyTorch, which is all the demo needs. The commands below call `.venv\Scripts\python` directly, so the venv does not have to be activated.
+
+**2. Put the weights in place.** Checkpoints are not in git. Copy the chosen run's folder from the training machine so that `runs/<name>/best.pt` exists. Use the model the team chose on the synthetic validation set (for example `runs/E1_crnn_synth/best.pt`). If the demo uses beam search with the language model, copy `runs/lm/char5.pkl.gz` too.
+
+**3. Start the app:**
+```powershell
+.venv\Scripts\python -m app --ckpt runs/<name>/best.pt
+.venv\Scripts\python -m app --ckpt runs/<name>/best.pt --lm runs/lm/char5.pkl.gz --alpha 0.5 --beta 1.0   # beam search + LM
+```
+Pass the `--alpha`/`--beta` values chosen on synthetic val. The checkpoint and LM can also come from environment variables: `$env:UZREADER_CKPT = "runs/<name>/best.pt"`, then `.venv\Scripts\python -m app` (`UZREADER_LM` for the LM). The model loads once, before the server starts. A wrong path stops the app with an error right away.
+
+**4. Open the browser** at http://127.0.0.1:8000 once the console prints `UzReader demo: open http://127.0.0.1:8000`. Add `--open` to open it automatically, or `--port 8001` if port 8000 is taken. Ctrl+C stops the server.
+
+In the page:
+- Choose or drop a JPG/PNG photo; iPhone HEIC photos must be exported as JPG first.
+- The tabs show the deskewed photo, the shadow-removed page, the binary page and the numbered line boxes.
+- Edit the text in **Original**. **Latin** shows it converted with our `cyrillic_to_latin` and is read-only, so switching views never loses an edit.
+- **Copy** and **Download .txt** take the text that is shown.
+
+**Without trained weights** (to work on the app): `.venv\Scripts\python -m app.dev_checkpoint` writes an untrained `runs/dev_untrained/best.pt`. Start the app with it. The page shows a yellow "untrained" banner, and its text is gibberish.
+
+Before presenting, run the exact start command on the presentation laptop and keep a few sample photos on it.
+
+## Evaluation and the Tesseract baseline
+
+`python -m uzreader.evaluate` scores our checkpoints and Tesseract on the same line images with the same metrics (`uzreader.metrics.OCRScore`, after `uzreader.text.normalize()`). It reports CER, WER and line accuracy, overall and per script, plus ms/line, size in MB and the most frequent character confusions. Results go to `experiments/eval/<name>.md` and `.csv`, with `_confusions.csv` and `_predictions.tsv` for error analysis.
+
+```
+python -m uzreader.evaluate --ckpt runs/A/best.pt runs/B/best.pt                     # data/real/test.tsv
+python -m uzreader.evaluate --ckpt runs/A/best.pt --lm runs/lm/char5.pkl.gz          # + beam and beam+LM rows
+python -m uzreader.evaluate --tsv data/synth/val/labels.tsv --ckpt runs/A/best.pt runs/B/best.pt   # synthetic val: choose between our models
+```
+
+- Team decision: models are trained on synthetic data only and chosen on the synthetic validation set (`data/synth/val/labels.tsv`), including decoding settings (`--alpha`, `--beta`). Real photographed lines are only the final test set: `data/real/test.tsv` is run once, when the final model is chosen, and never used to choose anything.
+- Any TSV outside `data/real/` is marked "Not the real result" in the report. Synthetic val scores pick between our models, but they don't show how well a model reads real photos.
+- Our models run on CPU by default (`--device`), like the demo laptop and Tesseract. ms/line is recognition time only, after one warm-up call. Tesseract runs one process per line through pytesseract, so its time includes starting that process.
+- The `tessdata_best` `uzb` and `uzb_cyrl` models each load the other by default. So the `uzb` row runs `-l uzb+~uzb_cyrl` and the `uzb_cyrl` row runs `-l uzb_cyrl+~uzb`, to measure each model on its own. The `uzb+uzb_cyrl` row loads both.
+
+### Installing Tesseract on Windows
+
+Install Tesseract 5 (the UB Mannheim build) with winget:
+```powershell
+winget install --id UB-Mannheim.TesseractOCR --exact
+```
+It goes to `C:\Program Files\Tesseract-OCR\`, which the evaluation script finds by itself. It is not added to `PATH`. A binary elsewhere can be passed with `--tesseract-cmd` or the `TESSERACT_CMD` environment variable.
+
+The installer only ships English. Download the Uzbek models from [tessdata_best](https://github.com/tesseract-ocr/tessdata_best) into a `tessdata/` folder at the repo root. This needs no admin rights, and git ignores the folder. Run from the repo root:
+```powershell
+New-Item -ItemType Directory -Force tessdata
+$ProgressPreference = "SilentlyContinue"   # makes Invoke-WebRequest much faster
+foreach ($m in "uzb", "uzb_cyrl") { Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata_best/raw/main/$m.traineddata" -OutFile "tessdata\$m.traineddata" }
+```
+Check that Tesseract sees both models (it should list `uzb` and `uzb_cyrl`):
+```powershell
+$env:TESSDATA_PREFIX = "$PWD\tessdata"; & "C:\Program Files\Tesseract-OCR\tesseract.exe" --list-langs
+```
+The evaluation script uses `./tessdata` automatically (or `--tessdata-dir`). We use `tessdata_best` because it is Tesseract's most accurate model set, which makes it the strongest baseline. The Tesseract tests in `tests/test_evaluate.py` are skipped when Tesseract or these models are missing.
 
 ## What we built and what we reused
 
@@ -47,5 +113,5 @@ Built by the team: the synthetic line generator, the preprocessing (shadow remov
 Reused:
 - **Text corpus:** Leipzig Corpora Collection, Uzbek Wikipedia 2021 and Uzbek news crawl 2011, 100K sentences each (CC BY). Used only as sentence sources for synthetic lines and for the character LM.
 - **Fonts:** Google Fonts (OFL/UFL), used only to render synthetic lines.
-- **Baseline:** Tesseract OCR (`uzb`, `uzb_cyrl`), for comparison only.
-- **Libraries:** PyTorch, NumPy, OpenCV (basic image operations only), Pillow, fontTools, FastAPI/uvicorn, pytesseract.
+- **Baseline:** Tesseract OCR 5 (Apache-2.0, UB Mannheim Windows build) with the `tessdata_best` `uzb` and `uzb_cyrl` models, called through pytesseract, for comparison only.
+- **Libraries:** PyTorch, NumPy, OpenCV (basic image operations only), Pillow, fontTools, FastAPI/uvicorn and python-multipart (demo app), pytesseract.
