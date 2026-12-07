@@ -154,9 +154,11 @@ class TextIn(BaseModel):
 
 def create_app(ckpt: str | Path, lm: str | Path | None = None, device: str | None = None,
                beam: int = 10, alpha: float = 0.5, beta: float = 1.0,
-               max_upload_mb: float = MAX_UPLOAD_MB) -> FastAPI:
+               max_upload_mb: float = MAX_UPLOAD_MB, hosted: bool = False) -> FastAPI:
+    """`hosted`: the app runs on a public server (deploy/huggingface), not on the user's
+    own computer. Only the page's privacy note changes; the pipeline is the same."""
     recognizer, info = load_recognizer(ckpt, lm, device, beam, alpha, beta)
-    info = {**info, "max_upload_mb": max_upload_mb, "max_pdf_pages": MAX_PDF_PAGES}
+    info = {**info, "max_upload_mb": max_upload_mb, "max_pdf_pages": MAX_PDF_PAGES, "hosted": hosted}
     model_lock = threading.Lock()
     max_bytes = int(max_upload_mb * 1e6)
 

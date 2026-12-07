@@ -94,6 +94,9 @@ async function loadInfo() {
     list.title = info.checkpoint;
     $("untrained").hidden = !info.untrained;
     if (info.max_upload_mb) $("maxMb").textContent = info.max_upload_mb;
+    if (info.hosted) {
+      $("privacy").textContent = "Your file is sent to this server only to be read; it is not stored.";
+    }
   } catch (err) {
     const li = document.createElement("li");
     li.className = "error";

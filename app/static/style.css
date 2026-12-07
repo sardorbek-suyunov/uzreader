@@ -368,6 +368,7 @@ textarea::placeholder { color: #8a95a0; font-family: var(--ui); font-size: 18px;
   color: var(--muted);
   font-size: 14px;
 }
+.foot a { color: var(--tile-dark); text-underline-offset: 3px; }
 
 @media (max-width: 1000px) {
   .top { padding: 20px 16px 14px; }

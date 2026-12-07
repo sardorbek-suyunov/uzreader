@@ -5,6 +5,11 @@ Team 15 (Phoenix TM), Artificial Intelligence [202602-SOC4040], IUT, Fall 2026.
 
 Pipeline: photo → shadow removal, deskew, binarization → line segmentation → line recognizer trained from scratch (CNN + BiLSTM or CNN + Transformer, CTC) → editable text. Tesseract is the baseline.
 
+## Use it
+
+- **Online, nothing to install:** https://huggingface.co/spaces/s-sardorbek/uzreader. Open it on a phone or a computer, choose a photo or a PDF of a printed Uzbek page and press **Convert to text**. It runs on free hardware that sleeps when nobody uses it, so the first visit can take about a minute. Files are sent to that server only to be read and are not stored.
+- **On your own computer:** download `best.pt` from the [v1.0 release](https://github.com/sardorbek-suyunov/uzreader/releases/tag/v1.0), put it at `runs/E1_crnn_synth/best.pt`, and follow [Run the demo](#run-the-demo). Then nothing leaves your computer.
+
 ## Status
 
 | Part | Owner | State |
@@ -68,7 +73,7 @@ If `.venv` was copied from the Linux training machine it does not work on Window
 $env:PYTHONPATH = "src"; uv run --no-project --python 3.12 --with torch --with numpy --with opencv-python-headless --with pillow --with fastapi --with "uvicorn[standard]" --with python-multipart --with pypdfium2 python -m app --ckpt runs/E1_crnn_synth/best.pt --device cpu
 ```
 
-**2. Put the weights in place.** Checkpoints are not in git. Copy the chosen run's folder from the training machine so that `runs/<name>/best.pt` exists. Use the model the team chose on the synthetic validation set (for example `runs/E1_crnn_synth/best.pt`). If the demo uses beam search with the language model, copy `runs/lm/char5.pkl.gz` too.
+**2. Put the weights in place.** Checkpoints are not in git. Download `best.pt` of the final model from the [v1.0 release](https://github.com/sardorbek-suyunov/uzreader/releases/tag/v1.0) into `runs/E1_crnn_synth/`, or copy the chosen run's folder from the training machine so that `runs/<name>/best.pt` exists. Use the model the team chose on the synthetic validation set (for example `runs/E1_crnn_synth/best.pt`). If the demo uses beam search with the language model, copy `runs/lm/char5.pkl.gz` too.
 
 **3. Start the app:**
 ```powershell

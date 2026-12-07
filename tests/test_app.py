@@ -112,6 +112,13 @@ def test_latin_to_cyrillic(client):
     assert r.json()["text"] == "Ўзбек тили\nҚишлоқ хўжалиги"
 
 
+def test_hosted_mode_is_reported_to_the_page(client, tmp_path):
+    assert client.get("/api/info").json()["hosted"] is False
+    ckpt = make_untrained_checkpoint(tmp_path / "best.pt")
+    hosted = TestClient(create_app(ckpt, device="cpu", hosted=True))
+    assert hosted.get("/api/info").json()["hosted"] is True
+
+
 def test_missing_checkpoint_fails_at_start(tmp_path):
     with pytest.raises(FileNotFoundError, match="checkpoint not found"):
         create_app(tmp_path / "missing.pt")

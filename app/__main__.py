@@ -2,7 +2,8 @@
 
 The checkpoint and LM can also come from the UZREADER_CKPT and UZREADER_LM environment
 variables; a flag on the command line wins. The server listens on 127.0.0.1 only (this
-computer), and the model is loaded once before it starts. It never trains.
+computer) unless --host says otherwise, and the model is loaded once before it starts. It
+never trains. The public web app (deploy/huggingface) runs it with --host 0.0.0.0 --hosted.
 """
 from __future__ import annotations
 
@@ -26,6 +27,9 @@ def main() -> None:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--open", action="store_true", help="open the page in the default browser")
+    ap.add_argument("--hosted", action="store_true", default=os.environ.get("UZREADER_HOSTED") == "1",
+                    help="running on a public server: the page says files are sent to it "
+                         "(default: $UZREADER_HOSTED=1)")
     args = ap.parse_args()
     if not args.ckpt:
         ap.error("give --ckpt runs/<name>/best.pt or set UZREADER_CKPT "
@@ -36,7 +40,8 @@ def main() -> None:
     from .server import create_app
 
     try:
-        app = create_app(args.ckpt, args.lm, args.device, args.beam, args.alpha, args.beta)
+        app = create_app(args.ckpt, args.lm, args.device, args.beam, args.alpha, args.beta,
+                         hosted=args.hosted)
     except FileNotFoundError as exc:
         sys.exit(f"error: {exc}")
     url = f"http://{args.host}:{args.port}"
