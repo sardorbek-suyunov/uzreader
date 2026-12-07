@@ -41,6 +41,48 @@ def test_splits_touching_lines_at_low_ink_valley():
     assert lines[1]['box'][3] <= lines[2]['box'][1]
 
 
+def framed_page(lines: int = 5) -> Image.Image:
+    """A certificate-style page: double rules with a dotted ornament between them."""
+    page = Image.new('L', (620, 820), 255)
+    draw = ImageDraw.Draw(page)
+    for inset in (6, 44):
+        draw.rectangle((inset, inset, 619 - inset, 819 - inset), outline=0, width=3)
+    for x in range(14, 606, 6):                     # ornament dots between the rules
+        for y in (18, 26, 34, 786, 794, 802):
+            draw.rectangle((x, y, x + 2, y + 2), fill=0)
+    for y in range(14, 806, 6):
+        for x in (18, 26, 34, 586, 594, 602):
+            draw.rectangle((x, y, x + 2, y + 2), fill=0)
+    font = ImageFont.load_default(size=26)
+    for i in range(lines):
+        draw.text((90, 120 + 110 * i), 'A printed Uzbek line', fill=0, font=font)
+    return page
+
+
+def test_frame_around_the_page_is_ignored():
+    flat = np.asarray(framed_page())
+    lines = preprocess.segment_lines({'binary': flat, 'flat': flat})
+    assert len(lines) == 5
+    for i, line in enumerate(lines):
+        x0, y0, x1, y1 = line['box']
+        assert 50 < x0 and x1 < 570                 # boxes hold the text, not the frame
+        assert y0 <= 120 + 110 * i + 5 < y1
+
+
+def test_dense_small_print_is_not_merged():
+    # 70 lines of small print on a tall page: smoothing sized by the page height alone
+    # (1600 // 300 = 5 rows each way) would fill the gaps between the lines.
+    page = Image.new('L', (1100, 1600), 255)
+    draw = ImageDraw.Draw(page)
+    font = ImageFont.load_default(size=13)
+    for i in range(70):
+        draw.text((60, 70 + 20 * i), 'Ozbekiston Respublikasi, Andijon viloyati, 170100 ' * 2,
+                  fill=0, font=font)
+    flat = np.asarray(page)
+    lines = preprocess.segment_lines({'binary': flat, 'flat': flat})
+    assert len(lines) == 70
+
+
 def test_clear_two_columns_are_read_left_first():
     page = Image.new('L', (640, 245), 255)
     draw = ImageDraw.Draw(page)

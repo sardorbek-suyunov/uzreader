@@ -154,7 +154,7 @@ def segment_lines(page: dict) -> list[dict]:
     Read top to bottom per column, left column first on a clear two-column page.
     """
     flat = page["flat"]
-    ink = page["binary"] < 128
+    ink = _drop_frame(page["binary"] < 128)
     width = ink.shape[1]
     columns = [(0, width)]
     # A clear gutter is wide, nearly central, and empty for the full page.
@@ -176,18 +176,106 @@ def segment_lines(page: dict) -> list[dict]:
     return result
 
 
+def _drop_frame(ink: np.ndarray) -> np.ndarray:
+    """Clear a border frame (ornament, ruled lines, a dark page edge) from the ink mask.
+
+    A side bar of a frame is a strip at the left or right edge whose columns hold ink in
+    most rows, with empty columns between it and the text. Left in, it puts ink in every
+    row, so the row profile has no gaps and the whole page becomes one "line". Top and
+    bottom bars are cleared only when a side bar was found, so a page without a frame
+    never loses a heading.
+    """
+    height, width = ink.shape
+    if height < 50 or width < 50:
+        return ink
+    inked_rows = np.flatnonzero(ink.any(axis=1))
+    if not len(inked_rows) or ink[inked_rows[0]:inked_rows[-1] + 1].any(axis=1).mean() < 0.95:
+        return ink                  # rows between lines are already empty: nothing blocks them
+    left = _edge_band(ink)
+    right = width - _edge_band(ink[:, ::-1])
+    if left == 0 and right == width:
+        return ink
+    ink = ink.copy()
+    ink[:, :left] = False
+    ink[:, right:] = False
+    top = _edge_band(ink.T)
+    bottom = height - _edge_band(ink[::-1].T)
+    ink[:top] = False
+    ink[bottom:] = False
+    return ink
+
+
+def _edge_band(ink: np.ndarray, reach: float = 0.15) -> int:
+    """Number of columns at the left of `ink` that belong to a frame (0 if none).
+
+    Only the middle 70% of the rows are looked at, so the bars that cross this edge (the
+    top and bottom of the frame) do not hide the empty columns inside the frame. Inside the
+    outer `reach` of the width, the strips between empty columns are walked from the edge.
+    A strip with ink in (almost) every row is a frame rule or a solid ornament; the frame
+    ends after the last such strip, so a dotted ornament between two rules goes with them.
+    Text never ends this close to the edge with ink in every row (lines have gaps), and a
+    text block wider than `reach` is never looked at.
+    """
+    height, width = ink.shape
+    mid = ink[int(height * 0.15):int(height * 0.85)]
+    if not len(mid):
+        return 0
+    cover = mid.mean(axis=0)
+    limit = int(width * reach)
+    min_gap = max(2, round(width * 0.003))
+    gaps = [(a, b) for a, b in _runs(cover[:limit] <= 0.01) if b - a >= min_gap or a == 0]
+    edge, strip_start = 0, 0
+    for a, b in gaps:
+        if a > strip_start and mid[:, strip_start:a].any(axis=1).mean() >= 0.95:
+            edge = a
+        strip_start = b
+    return edge
+
+
+def _line_pitch(profile: np.ndarray) -> float | None:
+    """Distance between text lines from the row profile's autocorrelation, or None.
+
+    The first clear autocorrelation peak sits at one line pitch. None when the profile has
+    no regular line pattern (a few lines, a picture), and the callers keep their defaults.
+    """
+    p = profile.astype(np.float64) - profile.mean()
+    n = len(p)
+    if n < 24 or not p.any():
+        return None
+    ac = np.correlate(p, p, mode="full")[n - 1:]
+    ac = ac / ac[0]
+    hi = n // 3
+    peaks = [i for i in range(2, hi) if ac[i] >= 0.2 and ac[i] >= ac[i - 1] and ac[i] > ac[i + 1]]
+    if not peaks:
+        return None
+    best = max(ac[i] for i in peaks)
+    return float(next(i for i in peaks if ac[i] >= 0.7 * best))
+
+
 def _line_boxes(ink: np.ndarray) -> list[tuple[int, int, int, int]]:
     height, width = ink.shape
     profile = ink.sum(axis=1)
+    pitch = _line_pitch(profile)
+    # Smoothing bridges the small gap between a letter and its diacritic. It grows with the
+    # page, but on a dense page (small print, tight spacing) it must stay well under the
+    # gap between lines, so it is capped by the measured line pitch.
     radius = height // 300
+    min_band = max(2, height * 0.004)
+    if pitch:
+        radius = min(radius, max(1, round(0.12 * pitch)))
+        min_band = max(2, min(min_band, 0.25 * pitch))
     window = 2 * radius + 1
     smooth = np.convolve(profile, np.ones(window) / window, mode="same")
     bands = [(top, bottom) for top, bottom in _runs(smooth >= max(2, width * 0.002))
-             if bottom - top >= max(2, height * 0.004)]
+             if bottom - top >= min_band]
     if not bands:
         return []
 
     typical_height = float(np.median([bottom - top for top, bottom in bands]))
+    if pitch:
+        # When most lines are merged the median band is several lines tall; one line is
+        # never taller than the pitch.
+        typical_height = min(typical_height, pitch)
     bands = [part for top, bottom in bands
              for part in _split_tall_band(smooth, top, bottom, typical_height)]
 
