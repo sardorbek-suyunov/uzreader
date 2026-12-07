@@ -9,10 +9,23 @@ Pipeline: photo → shadow removal, deskew, binarization → line segmentation �
 
 | Part | Owner | State |
 |---|---|---|
-| Recognition models, training, decoding, inference API | Sardorbek Suyunov | code done; training runs pending (`experiments/PLAN.md`) |
-| Cyrillic data, preprocessing, line segmentation | Shohrux Shamuratov | preprocessing done; segmentation, labeling tool, real data to do |
+| Recognition models, training, decoding, inference API | Sardorbek Suyunov | done; runs E1–E3 trained, final model E1 CRNN chosen (`experiments/PLAN.md`) |
+| Cyrillic data, preprocessing, line segmentation | Shohrux Shamuratov | preprocessing, line segmentation and labeling tool done; real Cyrillic pages to do |
 | Latin data, synthetic data generator | Kamoliddin Sharopov | generator done (300k lines); by-page split and synthetic-vs-real comparison done; real Latin data to do (`docs/LATIN_DATA.md`) |
-| Evaluation, Tesseract baseline, web app | Javohir Jo'rayev | evaluation script, Tesseract baseline and demo app done; final numbers wait for trained weights and `data/real/test.tsv` |
+| Evaluation, Tesseract baseline, web app | Javohir Jo'rayev | evaluation script, Tesseract baseline and demo app done; E1–E3 trained on his GPU; real-test numbers wait for `data/real/test.tsv` |
+
+## Results so far
+
+Synthetic validation set (6,000 lines, Latin and Cyrillic, rendered with a different seed from the training set). Every system is scored after `normalize()` with the same CER/WER code.
+
+| System | What changed | CER % | WER % | ms/line (CPU) | Size MB | Selected |
+|---|---|---|---|---|---|---|
+| Tesseract 5 `uzb+uzb_cyrl` (baseline) | best of 3 Tesseract setups | 32.43 | 41.71 | 159 | 17.3 | |
+| E2 CNN+Transformer (ours) | Transformer encoder instead of BiLSTM | 1.15 | 3.09 | 12.6 | 17.6 | |
+| E3 CRNN (ours) | + illumination normalization | 0.96 | 2.48 | 11.9 | 15.4 | |
+| **E1 CRNN (ours)** | CNN + BiLSTM, CTC, synthetic data only | **0.92** | **2.42** | 12.0 | 15.4 | ✔ |
+
+E1 is the final model: lowest error, and E3's preprocessing step gave no gain. All three of our models were trained from scratch for 20,000 steps on synthetic lines only (training curves: `experiments/figures/training_curves.png`). Full table with per-script numbers and confusions: `experiments/eval/synth_val.md`. Synthetic lines are cleaner than real photos, so the real-photo test (`data/real/test.tsv`) is the number that counts.
 
 ## Install
 

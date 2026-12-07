@@ -9,14 +9,15 @@ Each member builds their own part, following the split in Checkpoint 3. This fil
 | Line labels | A dataset is a folder with `labels.tsv`: `<image path relative to the tsv>\t<text>\t[page_id]\t[script]\t[labeler]`. Only the first two columns are read by training. |
 | Text form | Labels are typed as printed; `uzreader.text.normalize()` makes them canonical. Every system (ours, Tesseract, uzocr-8b if used) is scored only after `normalize()`. |
 | Alphabet | `uzreader.text.CHARSET` is the model's output alphabet. Changing it invalidates all trained models (owner: Sardorbek). |
-| Real data split | `data/real/{train,val,test}.tsv`, split **by page**, never by line. Test pages are never used for training or model selection. Suggested: about 70/15/15 by page, Latin and Cyrillic in every split. |
+| Real data split | Team decision (December 2026): models are trained and chosen on synthetic data only, and **every real line is test data**: `python -m uzreader.split --fractions 0 0 1` → `data/real/test.tsv`. Real lines are never used for training or model selection. |
 | Running our model | Only via `uzreader.recognize.Recognizer(checkpoint)`; it returns one string per line image. Do not rebuild models from checkpoints by hand. |
 | Metrics | `uzreader.metrics.OCRScore` (CER, WER, line accuracy, confusions). |
 
 ## Sardorbek Suyunov (leader): recognition models and training
 
 Done: CRNN and CNN+Transformer CTC models, training script, greedy and beam-search decoding, character n-gram LM, `Recognizer` inference API and CLI, unit tests.
-Next: the training runs in `experiments/PLAN.md` (on the lab machine), model selection on `data/real/val.tsv`, final weights for the app.
+Done since: runs E1–E3 (trained on Javohir's GPU because lab access came too late), model selection on synthetic val, training curves (`scripts/plot_runs.py`). Final model: **E1 CRNN, greedy decoding**; the reasons are in `experiments/PLAN.md` under "Outcome".
+Next: the final real-test number for E1 once `data/real/test.tsv` exists, and the recognition part of the report and slides.
 
 ## Shohrux Shamuratov: Cyrillic data, preprocessing, line segmentation
 

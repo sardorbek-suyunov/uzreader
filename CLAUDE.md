@@ -49,7 +49,7 @@ python -m uzreader.lm --order 5 --out runs/lm/char5.pkl.gz data/corpus/sentences
 
 Tests (`pythonpath = src` is set in `pyproject.toml`): `pytest` runs all of them, and `pytest tests/test_decode_lm.py::test_beam_beats_greedy_by_summing_paths` runs one. Without a project environment on this Windows machine, run them through uv: `uv run --no-project --python 3.12 --with pytest --with numpy pytest`. Add `--with torch --with opencv-python-headless` to include `tests/test_recognize.py`, which is skipped without torch. There is no linter config.
 
-`experiments/PLAN.md` lists the planned training and decoding runs with their commands and cost estimates. `docs/TEAM_TASKS.md` lists each member's part and the shared interfaces. `app/`, `tools/`, `data/real/` and `data/raw/` are still empty.
+`experiments/PLAN.md` lists the training and decoding runs with their commands, measured costs, and the outcome (E1–E3 done; final model E1 CRNN, greedy, chosen on synthetic val). `docs/TEAM_TASKS.md` lists each member's part and the shared interfaces. The web demo is in `app/` (`python -m app --ckpt runs/E1_crnn_synth/best.pt`), the labeling tool in `tools/label_page.py`, and the evaluation script in `src/uzreader/evaluate.py`. `data/raw/` and `data/real/` stay empty until real pages are photographed and labeled; every real line is test data (`python -m uzreader.split --fractions 0 0 1`). Checkpoints are not in git.
 
 **Never start a training run (`uzreader.train`) or another long compute job (large `uzreader.synth` generation, building the LM on the full corpus) without the user's explicit OK.** Big runs may go to a lab machine. Prepare the command and estimate the cost instead.
 
