@@ -54,7 +54,7 @@ pytest
 
 ## Run the demo
 
-The web app (`app/`) reads a photo of a printed page and returns the text in an editable box. It shows the preprocessing steps next to the text, and it can convert Cyrillic to Latin. It runs on a laptop CPU and needs no internet. It only loads saved weights and never trains.
+The web app (`app/`) reads a photo of a printed page, or a PDF, and returns the text in an editable box. It shows the preprocessing steps next to the text, and it can show the text in Latin or Cyrillic. It runs on a laptop CPU and needs no internet. It only loads saved weights and never trains.
 
 **1. Install** (once, from the repo root, in PowerShell):
 ```powershell
@@ -62,6 +62,11 @@ uv venv
 uv pip install -e .
 ```
 On Windows this installs the CPU build of PyTorch, which is all the demo needs. The commands below call `.venv\Scripts\python` directly, so the venv does not have to be activated.
+
+If `.venv` was copied from the Linux training machine it does not work on Windows. Without making a new venv, uv can start the app with everything it needs (step 3 then becomes this one command, from the repo root):
+```powershell
+$env:PYTHONPATH = "src"; uv run --no-project --python 3.12 --with torch --with numpy --with opencv-python-headless --with pillow --with fastapi --with "uvicorn[standard]" --with python-multipart --with pypdfium2 python -m app --ckpt runs/E1_crnn_synth/best.pt --device cpu
+```
 
 **2. Put the weights in place.** Checkpoints are not in git. Copy the chosen run's folder from the training machine so that `runs/<name>/best.pt` exists. Use the model the team chose on the synthetic validation set (for example `runs/E1_crnn_synth/best.pt`). If the demo uses beam search with the language model, copy `runs/lm/char5.pkl.gz` too.
 
@@ -75,10 +80,11 @@ Pass the `--alpha`/`--beta` values chosen on synthetic val. The checkpoint and L
 **4. Open the browser** at http://127.0.0.1:8000 once the console prints `UzReader demo: open http://127.0.0.1:8000`. Add `--open` to open it automatically, or `--port 8001` if port 8000 is taken. Ctrl+C stops the server.
 
 In the page:
-- Choose or drop a JPG/PNG photo; iPhone HEIC photos must be exported as JPG first.
-- The tabs show the deskewed photo, the shadow-removed page, the binary page and the numbered line boxes.
-- Edit the text in **Original**. **Latin** shows it converted with our `cyrillic_to_latin` and is read-only, so switching views never loses an edit.
-- **Copy** and **Download .txt** take the text that is shown.
+- Choose or drop a JPG/PNG photo or a PDF, then press **Convert to text** (or Ctrl+Enter). iPhone HEIC photos must be exported as JPG first.
+- A PDF is read page by page, at most 10 pages. Each page is turned into an image and goes through exactly the same steps as a photo; the PDF's own text layer is never used. The page text is separated by an empty line, and ‹ › switch pages in the image view.
+- The numbered steps show the deskewed page (1), the shadow-removed page (2), the binary page (3) and the numbered line boxes (4).
+- Edit the text in **Original**. **Latin** and **Cyrillic** show it converted with our `cyrillic_to_latin` and `latin_to_cyrillic` and are read-only, so switching views never loses an edit.
+- **Copy** and **Download .txt** take the text that is shown. **Clear** starts over.
 
 **Without trained weights** (to work on the app): `.venv\Scripts\python -m app.dev_checkpoint` writes an untrained `runs/dev_untrained/best.pt`. Start the app with it. The page shows a yellow "untrained" banner, and its text is gibberish.
 
@@ -127,4 +133,4 @@ Reused:
 - **Text corpus:** Leipzig Corpora Collection, Uzbek Wikipedia 2021 and Uzbek news crawl 2011, 100K sentences each (CC BY). Used only as sentence sources for synthetic lines and for the character LM.
 - **Fonts:** Google Fonts (OFL/UFL), used only to render synthetic lines.
 - **Baseline:** Tesseract OCR 5 (Apache-2.0, UB Mannheim Windows build) with the `tessdata_best` `uzb` and `uzb_cyrl` models, called through pytesseract, for comparison only.
-- **Libraries:** PyTorch, NumPy, OpenCV (basic image operations only), Pillow, fontTools, FastAPI/uvicorn and python-multipart (demo app), pytesseract.
+- **Libraries:** PyTorch, NumPy, OpenCV (basic image operations only), Pillow, fontTools, FastAPI/uvicorn and python-multipart (demo app), pypdfium2 (demo app: turns PDF pages into images; Apache-2.0/BSD-3-Clause), pytesseract.

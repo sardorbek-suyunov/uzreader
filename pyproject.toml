@@ -5,7 +5,7 @@ description = "UzReader: OCR for photographed Uzbek text (Latin + Cyrillic) — 
 requires-python = ">=3.10"
 dependencies = [
   "torch>=2.2", "torchvision", "numpy", "opencv-python-headless", "pillow", "fonttools",
-  "fastapi", "uvicorn[standard]", "python-multipart", "pytesseract", "tqdm", "pyyaml",
+  "fastapi", "uvicorn[standard]", "python-multipart", "pypdfium2", "pytesseract", "tqdm", "pyyaml",
   "pandas", "matplotlib", "requests",
 ]
 
