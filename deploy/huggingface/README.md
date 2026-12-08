@@ -19,6 +19,8 @@ This is a student project (Team 15, Phoenix TM, IUT Artificial Intelligence cour
 
 ## How this Space is built
 
+**Not in use.** Hugging Face runs Docker Spaces only with a paid PRO plan (checked on 2026-12-07), so the public app runs on Streamlit Community Cloud instead (`deploy/streamlit/`). These files are kept for a team that has PRO: they start the custom page of the local demo app, which Streamlit cannot show.
+
 This Space contains only a `Dockerfile` and this `README.md`; both are kept in the GitHub repository under `deploy/huggingface/`. At build time the Dockerfile downloads the released code (git tag `v1.0`) from GitHub and the trained model (`best.pt`) from the GitHub release, checks the model's SHA-256, and starts the same web app as the local demo (`python -m app ... --hosted`) on free CPU hardware. A free Space sleeps after about two days without visitors; the first visit then wakes it, which takes about a minute.
 
 To publish a new version: make a new GitHub release with its tag and `best.pt`, then change `UZREADER_REF`, `MODEL_URL` and `MODEL_SHA256` in the Dockerfile here and in the Space.

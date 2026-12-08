@@ -7,7 +7,7 @@ Pipeline: photo → shadow removal, deskew, binarization → line segmentation �
 
 ## Use it
 
-- **Online, nothing to install:** https://huggingface.co/spaces/s-sardorbek/uzreader. Open it on a phone or a computer, choose a photo or a PDF of a printed Uzbek page and press **Convert to text**. It runs on free hardware that sleeps when nobody uses it, so the first visit can take about a minute. Files are sent to that server only to be read and are not stored.
+- **Online, nothing to install:** https://uzreader.streamlit.app. Open it on a phone or a computer, choose a photo or a PDF of a printed Uzbek page and press **Convert to text**. It runs on Streamlit Community Cloud's free servers and sleeps when nobody has used it for a while; the page then shows a button to wake it up, which takes about a minute. Files are sent to that server only to be read and are not saved. How it is deployed: `deploy/streamlit/README.md`.
 - **On your own computer:** download `best.pt` from the [v1.0 release](https://github.com/sardorbek-suyunov/uzreader/releases/tag/v1.0), put it at `runs/E1_crnn_synth/best.pt`, and follow [Run the demo](#run-the-demo). Then nothing leaves your computer.
 
 ## Status
@@ -138,4 +138,4 @@ Reused:
 - **Text corpus:** Leipzig Corpora Collection, Uzbek Wikipedia 2021 and Uzbek news crawl 2011, 100K sentences each (CC BY). Used only as sentence sources for synthetic lines and for the character LM.
 - **Fonts:** Google Fonts (OFL/UFL), used only to render synthetic lines.
 - **Baseline:** Tesseract OCR 5 (Apache-2.0, UB Mannheim Windows build) with the `tessdata_best` `uzb` and `uzb_cyrl` models, called through pytesseract, for comparison only.
-- **Libraries:** PyTorch, NumPy, OpenCV (basic image operations only), Pillow, fontTools, FastAPI/uvicorn and python-multipart (demo app), pypdfium2 (demo app: turns PDF pages into images; Apache-2.0/BSD-3-Clause), pytesseract.
+- **Libraries:** PyTorch, NumPy, OpenCV (basic image operations only), Pillow, fontTools, FastAPI/uvicorn and python-multipart (demo app), pypdfium2 (demo app: turns PDF pages into images; Apache-2.0/BSD-3-Clause), Streamlit (the public web app's page, `deploy/streamlit`), pytesseract.

@@ -1,0 +1,12 @@
+# Python packages for the public web app on Streamlit Community Cloud.
+# Streamlit Cloud uses this file, not the root pyproject.toml, because it sits next to the
+# entrypoint (deploy/streamlit/streamlit_app.py). PyTorch is the CPU-only build: the server
+# has no GPU, and the default Linux build pulls several GB of CUDA libraries.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+numpy
+opencv-python-headless
+pillow
+pypdfium2
+fastapi
+streamlit>=1.50

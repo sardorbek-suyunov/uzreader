@@ -1,0 +1,14 @@
+# Settings for deploy/streamlit/streamlit_app.py (a config next to the entrypoint applies to
+# that app on Streamlit Community Cloud). Colours follow the local app (app/static/style.css).
+
+[server]
+maxUploadSize = 20          # MB, the same limit as the local app (MAX_UPLOAD_MB)
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+primaryColor = "#0b7a75"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eef2f1"
+textColor = "#16203a"
